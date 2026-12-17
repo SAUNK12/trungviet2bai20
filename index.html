@@ -1,0 +1,1224 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bài 20: 网络合租广告 — Giáo Trình &amp; Game Ôn Luyện</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        colors: {
+          navy: '#1F4E79',
+          'navy-dark': '#163a5c',
+          'navy-light': '#2e6da4',
+          'sky-soft': '#eef4fa',
+        },
+        fontFamily: {
+          sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'sans-serif'],
+        }
+      }
+    }
+  }
+</script>
+<style>
+  body {
+    background-color: #f4f7fa;
+    color: #1e293b;
+  }
+  /* Ẩn/hiện Pinyin và Dịch nghĩa trong phần Giáo trình */
+  .py-box, .vi-box { display: none; }
+  .py-box.show, .vi-box.show { display: block; }
+
+  /* 3D Flashcard Flip */
+  .perspective { perspective: 1000px; }
+  .flashcard-inner {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    text-align: center;
+    transition: transform 0.55s cubic-bezier(0.4, 0.2, 0.2, 1);
+    transform-style: preserve-3d;
+  }
+  .flashcard-inner.flipped { transform: rotateY(180deg); }
+  .flashcard-face {
+    position: absolute;
+    inset: 0;
+    -webkit-backface-visibility: hidden;
+    backface-visibility: hidden;
+    border-radius: 1rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 1.5rem;
+  }
+  .flashcard-back { transform: rotateY(180deg); }
+
+  /* Animations */
+  @keyframes popIn {
+    0% { transform: scale(0.97); opacity: 0; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+  .pop-in { animation: popIn 0.22s ease-out; }
+
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-6px); }
+    75% { transform: translateX(6px); }
+  }
+  .shake { animation: shake 0.3s ease-in-out; }
+
+  /* Hide scrollbar for horizontal nav on mobile */
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+  .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+</style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Header -->
+  <header class="bg-gradient-to-r from-navy to-navy-light text-white shadow-md">
+    <div class="max-w-6xl mx-auto px-4 py-4 sm:py-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div>
+        <p class="text-blue-200 text-xs font-semibold uppercase tracking-wider">Giáo trình Viết Trung cấp II</p>
+        <h1 class="text-xl sm:text-2xl font-bold tracking-tight mt-0.5">Bài 20: 网络合租广告</h1>
+        <p class="text-blue-100 text-xs sm:text-sm">Quảng cáo thuê nhà chung trên mạng · Giáo trình &amp; Game tương tác</p>
+      </div>
+      <!-- Quick Stats (always visible) -->
+      <div class="flex items-center gap-2.5 text-sm font-semibold">
+        <div class="bg-white/15 backdrop-blur px-3 py-1.5 rounded-lg flex items-center gap-1.5">
+          <span>🏆</span>
+          <span id="stat-score">0</span>
+          <span class="text-blue-100 font-normal text-xs">điểm</span>
+        </div>
+        <div class="bg-white/15 backdrop-blur px-3 py-1.5 rounded-lg flex items-center gap-1.5">
+          <span>🔥</span>
+          <span id="stat-streak">0</span>
+          <span class="text-blue-100 font-normal text-xs">streak</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Sticky Navigation (6 Tabs grouped clearly) -->
+  <nav class="sticky top-0 z-40 bg-white border-b border-slate-200 shadow-sm">
+    <div class="max-w-6xl mx-auto px-3 py-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+      <span class="hidden md:inline-block text-[10px] font-bold uppercase tracking-wider text-slate-400 mr-1">Giáo trình</span>
+      <button onclick="switchMainTab('lesson')" id="mtab-lesson" class="mtab-btn whitespace-nowrap px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-navy text-white shadow-sm">
+        1. Bài khóa
+      </button>
+      <button onclick="switchMainTab('vocab')" id="mtab-vocab" class="mtab-btn whitespace-nowrap px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-sky-soft text-navy hover:bg-blue-100">
+        2. Từ vựng (HSK 4+)
+      </button>
+      <button onclick="switchMainTab('grammar')" id="mtab-grammar" class="mtab-btn whitespace-nowrap px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-sky-soft text-navy hover:bg-blue-100">
+        3. Phân tích &amp; Ngữ pháp
+      </button>
+      <button onclick="switchMainTab('practice')" id="mtab-practice" class="mtab-btn whitespace-nowrap px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-sky-soft text-navy hover:bg-blue-100">
+        4. Thực hành viết
+      </button>
+      <button onclick="switchMainTab('essay')" id="mtab-essay" class="mtab-btn whitespace-nowrap px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-sky-soft text-navy hover:bg-blue-100">
+        5. Bài văn mẫu
+      </button>
+
+      <div class="h-5 w-px bg-slate-200 mx-1 shrink-0"></div>
+      <button onclick="switchMainTab('game')" id="mtab-game" class="mtab-btn whitespace-nowrap px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100">
+        6. 🎮 Game Ôn Luyện
+      </button>
+    </div>
+
+    <!-- Secondary Toolbar (Visible only on Lesson tabs) -->
+    <div id="lesson-toolbar" class="bg-slate-50 border-t border-slate-200/80">
+      <div class="max-w-6xl mx-auto px-4 py-2 flex flex-wrap items-center justify-center sm:justify-end gap-2">
+        <button id="btn-all-py" onclick="toggleAllText('py', this)" class="px-3 py-1 rounded-md border border-navy text-navy bg-white hover:bg-sky-soft text-xs font-semibold transition">
+          👁 Hiện tất cả Pinyin
+        </button>
+        <button id="btn-all-vi" onclick="toggleAllText('vi', this)" class="px-3 py-1 rounded-md border border-emerald-700 text-emerald-700 bg-white hover:bg-emerald-50 text-xs font-semibold transition">
+          👁 Hiện tất cả Dịch nghĩa
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden bg-slate-900 text-white text-sm font-medium px-4 py-2.5 rounded-xl shadow-lg pop-in"></div>
+
+  <!-- MAIN CONTAINER -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 py-6">
+
+    <!-- ==================== TAB 1: BÀI KHÓA ==================== -->
+    <section id="panel-lesson" class="main-panel pop-in">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-7">
+        <h2 class="text-xl font-bold text-navy border-b-2 border-navy pb-2 mb-5">
+          1. BÀI KHÓA (范文阅读)
+        </h2>
+        <div id="lesson-paragraphs" class="space-y-4"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: TỪ VỰNG HSK 4+ ==================== -->
+    <section id="panel-vocab" class="main-panel hidden pop-in">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-7">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b-2 border-navy pb-3 mb-5">
+          <h2 class="text-xl font-bold text-navy">2. TỪ VỰNG HSK 4+ (45 từ)</h2>
+          <div class="flex flex-wrap items-center gap-2">
+            <input id="vocab-search" oninput="renderVocabTable()" type="text" placeholder="Tìm chữ Hán, pinyin, nghĩa..."
+              class="px-3 py-1.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-navy-light w-full sm:w-56">
+            <select id="vocab-filter" onchange="renderVocabTable()" class="px-3 py-1.5 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-navy-light">
+              <option value="ALL">Tất cả cấp độ</option>
+              <option value="HSK 4">HSK 4</option>
+              <option value="HSK 5">HSK 5</option>
+              <option value="HSK 6">HSK 6</option>
+              <option value="Mở rộng">Mở rộng</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm border-collapse">
+            <thead>
+              <tr class="bg-navy text-white text-left">
+                <th class="p-3 rounded-tl-lg">Từ vựng</th>
+                <th class="p-3">Pinyin</th>
+                <th class="p-3">Hán Việt</th>
+                <th class="p-3">Cấp độ</th>
+                <th class="p-3">Loại từ</th>
+                <th class="p-3">Nghĩa tiếng Việt</th>
+                <th class="p-3 text-center rounded-tr-lg">Nghe</th>
+              </tr>
+            </thead>
+            <tbody id="vocab-tbody" class="divide-y divide-slate-200"></tbody>
+          </table>
+        </div>
+        <p id="vocab-count" class="text-xs text-slate-500 mt-3 text-right"></p>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: PHÂN TÍCH & NGỮ PHÁP ==================== -->
+    <section id="panel-grammar" class="main-panel hidden pop-in">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-7 space-y-8">
+        <div>
+          <h2 class="text-xl font-bold text-navy border-b-2 border-navy pb-2 mb-4">
+            3. PHÂN TÍCH BÀI MẪU &amp; NGỮ PHÁP (范文分析)
+          </h2>
+
+          <h3 class="text-lg font-bold text-navy-light mb-3">1) Đọc hiểu 10 câu hỏi (解读范文《网络合租广告》)</h3>
+          <div id="qa-container" class="space-y-3"></div>
+        </div>
+
+        <div>
+          <h3 class="text-lg font-bold text-navy-light mb-3">2) Phân tích bố cục viết bài (写作思路)</h3>
+          <div class="bg-sky-soft/60 border-l-4 border-navy-light rounded-r-xl p-4">
+            <p class="text-base sm:text-lg font-semibold text-slate-900">
+              《网络合租广告》的写作思路是这样的：杰克有一个大房子，想找人合租。他首先分两个方面介绍了房子的具体情况：(1) 房子的周围环境和附近住的人（邻里关系）；(2) 房子的结构、装修、设备及房租。然后介绍了自己的性格、爱好、对合租者的要求及个人信息；最后告诉大家自己的联系方式。
+            </p>
+            <div class="flex flex-wrap gap-2 mt-3">
+              <button onclick="toggleOne(this, 'py-box')" class="mini-py px-2.5 py-1 rounded border border-blue-200 bg-white text-navy text-xs font-medium hover:bg-blue-50">Pinyin</button>
+              <button onclick="toggleOne(this, 'vi-box')" class="mini-vi px-2.5 py-1 rounded border border-emerald-200 bg-white text-emerald-700 text-xs font-medium hover:bg-emerald-50">Dịch nghĩa</button>
+            </div>
+            <div class="py-box mt-2 p-3 rounded-lg bg-blue-50 text-blue-800 text-sm italic">
+              “Wǎngluò hézū guǎnggào” de xiězuò sīlù shì zhèyàng de: Jiékè yǒu yígè dà fángzi, xiǎng zhǎo rén hézū. Tā shǒuxiān fēn liǎng gè fāngmiàn jièshào le fángzi de jùtǐ qíngkuàng: (1) Fángzi de zhōuwéi huánjìng hé fùjìn zhù de rén (línlǐ guānxì); (2) Fángzi de jiégòu, zhuāngxiū, shèbèi jí fángzū. Ránhòu jièshào le zìjǐ de xìnggé, àihào, duì hézūzhě de yāoqiú jí gèrén xìnxī; zuìhòu gàosu dàjiā zìjǐ de liánxì fāngshì.
+            </div>
+            <div class="vi-box mt-2 p-3 rounded-lg bg-emerald-50 text-emerald-900 text-sm">
+              Ý tưởng viết bài "Quảng cáo thuê nhà chung trên mạng" như sau: Jack có một căn nhà lớn, muốn tìm người thuê chung. Trước tiên anh ấy giới thiệu tình hình cụ thể của căn nhà theo 2 phương diện: (1) Môi trường xung quanh nhà và hàng xóm láng giềng; (2) Kết cấu, trang trí, thiết bị trong nhà và tiền thuê. Sau đó anh ấy giới thiệu tính cách, sở thích, yêu cầu đối với bạn cùng phòng và thông tin cá nhân; cuối cùng cho mọi người biết phương thức liên hệ.
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <h3 class="text-lg font-bold text-navy-light mb-3">3) Bảng 6 cấu trúc ngữ pháp &amp; mẫu câu trọng tâm</h3>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm border-collapse">
+              <thead>
+                <tr class="bg-navy text-white text-left">
+                  <th class="p-3 w-1/5 rounded-tl-lg">Cấu trúc</th>
+                  <th class="p-3 w-2/5">Giải thích cách dùng chi tiết</th>
+                  <th class="p-3 w-2/5 rounded-tr-lg">Ví dụ minh họa</th>
+                </tr>
+              </thead>
+              <tbody id="grammar-points-tbody" class="divide-y divide-slate-200"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: THỰC HÀNH VIẾT ==================== -->
+    <section id="panel-practice" class="main-panel hidden pop-in">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-7 space-y-6">
+        <h2 class="text-xl font-bold text-navy border-b-2 border-navy pb-2">
+          4. THỰC HÀNH VIẾT (写作实践)
+        </h2>
+
+        <div>
+          <h3 class="text-lg font-bold text-navy-light mb-3">Hoạt động nhóm I (小组活动 I): Bài 1 – 6</h3>
+          <div id="practice-container" class="space-y-4"></div>
+        </div>
+
+        <div class="bg-sky-soft/70 border border-blue-200 rounded-xl p-5 space-y-4">
+          <h3 class="text-lg font-bold text-navy">Hoạt động nhóm II &amp; III (小组活动 II &amp; III)</h3>
+          <div>
+            <p class="font-semibold text-navy text-sm mb-1">Gợi ý Hoạt động II (Nội dung quảng cáo thuê chung):</p>
+            <p class="text-sm text-slate-700 leading-relaxed">
+              (1) 房子基本情况（面积、位置、楼层）；(2) 周围环境与交通（购物、地铁、公园、邻居）；(3) 户型与设备（几室几厅、装修、空调、冰箱等）；(4) 房租与付款方式；(5) 个人情况及对合租者的要求；(6) 联系方式（电话、邮箱）。
+            </p>
+          </div>
+          <div class="border-t border-blue-200 pt-3">
+            <p class="font-semibold text-navy text-sm mb-1">Bài mẫu Hoạt động III (出租广告 — khoảng 100 chữ):</p>
+            <p class="text-base font-medium text-slate-900">
+              现有精装修两室一厅出租，面积90平方米，位于市中心，交通非常方便，走路5分钟就是地铁站。房子采光好，安静舒服，空调、冰箱、洗衣机、热水器、网络和必要家具齐全。就是房租有点儿贵，一个月5000元，不过环境这么好，也很值得。有意者请联系：010-88886666。
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 5: BÀI VĂN MẪU ==================== -->
+    <section id="panel-essay" class="main-panel hidden pop-in">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-7">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-navy pb-2 mb-4">
+          <h2 class="text-xl font-bold text-navy">5. BÀI VĂN MẪU THAM KHẢO (课后作文 - ~580 chữ)</h2>
+          <span class="text-xs font-medium bg-sky-soft text-navy px-2.5 py-1 rounded-full">Đề bài: 一则合租广告 (Đại Vệ / David)</span>
+        </div>
+
+        <div class="bg-sky-soft/50 border-l-4 border-navy rounded-r-xl p-5">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <h3 class="text-lg font-bold text-navy">网络合租广告</h3>
+            <button onclick="speakWord(ESSAY_ZH)" class="px-3 py-1.5 rounded-full bg-navy text-white text-xs font-semibold hover:bg-navy-dark transition">
+              🔊 Nghe cả bài
+            </button>
+          </div>
+          <p class="text-base sm:text-lg font-medium text-slate-900 leading-relaxed whitespace-pre-line" id="essay-zh"></p>
+
+          <div class="flex flex-wrap gap-2 mt-4">
+            <button onclick="toggleOne(this, 'py-box')" class="mini-py px-3 py-1.5 rounded-md border border-blue-200 bg-white text-navy text-xs font-semibold hover:bg-blue-50">Pinyin</button>
+            <button onclick="toggleOne(this, 'vi-box')" class="mini-vi px-3 py-1.5 rounded-md border border-emerald-200 bg-white text-emerald-700 text-xs font-semibold hover:bg-emerald-50">Dịch nghĩa</button>
+          </div>
+
+          <div class="py-box mt-3 p-4 rounded-lg bg-blue-50 text-blue-800 text-sm italic whitespace-pre-line leading-relaxed" id="essay-py"></div>
+          <div class="vi-box mt-3 p-4 rounded-lg bg-emerald-50 text-emerald-900 text-sm whitespace-pre-line leading-relaxed" id="essay-vi"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 6: GAME ÔN LUYỆN ==================== -->
+    <section id="panel-game" class="main-panel hidden pop-in">
+      <!-- Game Sub-tabs -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-2 mb-5 flex items-center gap-2 overflow-x-auto no-scrollbar">
+        <button onclick="switchGameTab('quiz')" id="gtab-quiz" class="gtab-btn whitespace-nowrap px-4 py-2 rounded-xl text-sm font-semibold transition-all bg-navy text-white shadow-sm">
+          1. Trắc nghiệm Từ vựng
+        </button>
+        <button onclick="switchGameTab('gramgame')" id="gtab-gramgame" class="gtab-btn whitespace-nowrap px-4 py-2 rounded-xl text-sm font-semibold transition-all bg-sky-soft text-navy hover:bg-blue-100">
+          2. Điền từ Ngữ pháp
+        </button>
+        <button onclick="switchGameTab('match')" id="gtab-match" class="gtab-btn whitespace-nowrap px-4 py-2 rounded-xl text-sm font-semibold transition-all bg-sky-soft text-navy hover:bg-blue-100">
+          3. Nối cặp thẻ
+        </button>
+        <button onclick="switchGameTab('flashcard')" id="gtab-flashcard" class="gtab-btn whitespace-nowrap px-4 py-2 rounded-xl text-sm font-semibold transition-all bg-sky-soft text-navy hover:bg-blue-100">
+          4. Flashcard 3D
+        </button>
+        <button onclick="switchGameTab('mistakes')" id="gtab-mistakes" class="gtab-btn whitespace-nowrap px-4 py-2 rounded-xl text-sm font-semibold transition-all bg-rose-50 text-rose-700 hover:bg-rose-100 flex items-center gap-1.5">
+          <span>5. Ôn câu sai</span>
+          <span id="mistake-badge" class="bg-rose-600 text-white text-xs px-1.5 py-0.5 rounded-full">0</span>
+        </button>
+      </div>
+
+      <!-- SUB-TAB 1: QUIZ -->
+      <div id="gview-quiz" class="gview bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-7 pop-in">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-semibold uppercase tracking-wider text-navy bg-sky-soft px-2.5 py-1 rounded-full">Chế độ:</span>
+            <select id="quiz-mode" onchange="startQuiz()" class="text-xs sm:text-sm border border-slate-300 rounded-lg px-2.5 py-1 bg-white font-medium text-slate-700">
+              <option value="zh2vi">Chữ Hán → Nghĩa tiếng Việt</option>
+              <option value="vi2zh">Nghĩa tiếng Việt → Chữ Hán</option>
+              <option value="mixed">Ngẫu nhiên cả hai</option>
+            </select>
+          </div>
+          <div class="text-sm font-semibold text-slate-600">
+            Câu <span id="quiz-idx" class="text-navy">1</span> / <span id="quiz-total">45</span>
+          </div>
+        </div>
+        <div class="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden mb-6">
+          <div id="quiz-progress" class="bg-navy-light h-full rounded-full transition-all duration-300" style="width:2%"></div>
+        </div>
+
+        <div id="quiz-card" class="text-center">
+          <span id="quiz-hsk" class="inline-block text-xs font-bold px-2.5 py-0.5 rounded-full bg-blue-100 text-navy mb-2">HSK 4</span>
+          <p id="quiz-prompt-label" class="text-xs text-slate-500 mb-3">Chọn đáp án đúng:</p>
+          <div class="flex items-center justify-center gap-3 my-2">
+            <div id="quiz-word" class="text-3xl sm:text-5xl font-bold text-navy">网络</div>
+            <button id="quiz-speak-btn" onclick="speakCurrentQuiz()" class="p-2.5 rounded-full bg-sky-soft text-navy hover:bg-blue-100 transition">🔊</button>
+          </div>
+          <div id="quiz-options" class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-6"></div>
+          <div id="quiz-feedback" class="hidden mt-5 p-4 rounded-xl text-left border">
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <div id="quiz-fb-title" class="font-bold text-base"></div>
+              <button onclick="nextQuiz()" class="px-4 py-1.5 rounded-lg bg-navy text-white text-sm font-semibold hover:bg-navy-dark">Tiếp →</button>
+            </div>
+            <p id="quiz-fb-detail" class="text-sm text-slate-700"></p>
+          </div>
+        </div>
+
+        <div id="quiz-done" class="hidden text-center py-8">
+          <div class="text-5xl mb-3">🎉</div>
+          <h3 class="text-2xl font-bold text-navy mb-2">Hoàn thành lượt trắc nghiệm!</h3>
+          <p id="quiz-done-stats" class="text-slate-600 mb-6"></p>
+          <div class="flex justify-center gap-3">
+            <button onclick="startQuiz()" class="px-5 py-2.5 rounded-xl bg-navy text-white font-semibold hover:bg-navy-dark">Chơi lại</button>
+            <button onclick="switchGameTab('mistakes')" class="px-5 py-2.5 rounded-xl bg-rose-50 text-rose-700 font-semibold hover:bg-rose-100">Xem câu sai</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- SUB-TAB 2: GRAMMAR FILL -->
+      <div id="gview-gramgame" class="gview hidden bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-7 pop-in">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <span class="text-xs font-semibold text-navy bg-sky-soft px-2.5 py-1 rounded-full">6 cấu trúc trọng tâm: 本来 · 下面， · 不过 · 就是 · 如果…也可以… · 因为…所以…</span>
+          <div class="text-sm font-semibold text-slate-600">
+            Câu <span id="gram-idx" class="text-navy">1</span> / <span id="gram-total">12</span>
+          </div>
+        </div>
+        <div class="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden mb-6">
+          <div id="gram-progress" class="bg-navy-light h-full rounded-full transition-all duration-300" style="width:8%"></div>
+        </div>
+
+        <div id="gram-card">
+          <div class="bg-sky-soft/70 border-l-4 border-navy rounded-r-xl p-4 sm:p-5 mb-5">
+            <div class="flex items-start justify-between gap-3">
+              <p id="gram-sentence" class="text-lg sm:text-xl font-semibold text-slate-900 leading-relaxed"></p>
+              <button onclick="speakCurrentGrammar()" class="shrink-0 p-2 rounded-full bg-white text-navy shadow-sm hover:bg-blue-50">🔊</button>
+            </div>
+            <button onclick="toggleGrammarGameVi()" id="gram-vi-btn" class="mt-3 text-xs font-semibold text-navy bg-white border border-blue-200 px-3 py-1 rounded-md hover:bg-blue-50">
+              👁 Hiện dịch nghĩa
+            </button>
+            <p id="gram-vi" class="hidden mt-2 text-sm text-emerald-800 bg-emerald-50 border border-emerald-200 px-3 py-2 rounded-lg"></p>
+          </div>
+          <div id="gram-options" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+          <div id="gram-feedback" class="hidden mt-5 p-4 rounded-xl border">
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <div id="gram-fb-title" class="font-bold text-base"></div>
+              <button onclick="nextGrammar()" class="px-4 py-1.5 rounded-lg bg-navy text-white text-sm font-semibold hover:bg-navy-dark">Tiếp →</button>
+            </div>
+            <p id="gram-fb-detail" class="text-sm text-slate-700"></p>
+          </div>
+        </div>
+
+        <div id="gram-done" class="hidden text-center py-8">
+          <div class="text-5xl mb-3">🏆</div>
+          <h3 class="text-2xl font-bold text-navy mb-2">Hoàn thành bài tập ngữ pháp!</h3>
+          <p id="gram-done-stats" class="text-slate-600 mb-6"></p>
+          <button onclick="startGrammarGame()" class="px-5 py-2.5 rounded-xl bg-navy text-white font-semibold hover:bg-navy-dark">Làm lại</button>
+        </div>
+      </div>
+
+      <!-- SUB-TAB 3: MATCHING -->
+      <div id="gview-match" class="gview hidden bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-7 pop-in">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+          <div>
+            <h3 class="text-lg font-bold text-navy">Nối cặp thẻ (6 cặp / lượt)</h3>
+            <p class="text-xs text-slate-500">Chọn 1 thẻ chữ Hán và 1 thẻ nghĩa tiếng Việt tương ứng</p>
+          </div>
+          <div class="flex items-center gap-2.5 text-sm font-semibold">
+            <span class="bg-sky-soft text-navy px-3 py-1.5 rounded-lg">⏱ <span id="match-timer">0</span>s</span>
+            <span class="bg-rose-50 text-rose-700 px-3 py-1.5 rounded-lg">❌ <span id="match-errors">0</span></span>
+            <button onclick="initMatch()" class="px-3 py-1.5 rounded-lg bg-navy text-white hover:bg-navy-dark text-xs sm:text-sm">Lượt mới</button>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3" id="match-grid"></div>
+        <div id="match-done" class="hidden mt-6 text-center bg-emerald-50 border border-emerald-200 rounded-xl p-5">
+          <div class="text-3xl mb-1">🎊</div>
+          <h3 class="text-lg font-bold text-emerald-800">Hoàn thành lượt ghép thẻ!</h3>
+          <p id="match-done-msg" class="text-sm text-emerald-700 mt-1 mb-4"></p>
+          <button onclick="initMatch()" class="px-5 py-2 rounded-lg bg-navy text-white text-sm font-semibold hover:bg-navy-dark">Chơi lượt mới</button>
+        </div>
+      </div>
+
+      <!-- SUB-TAB 4: FLASHCARD 3D -->
+      <div id="gview-flashcard" class="gview hidden bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-7 pop-in">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div class="flex items-center gap-2">
+            <button id="fc-py-toggle" onclick="toggleFcPinyin()" class="px-3 py-1.5 rounded-lg border border-navy text-navy text-xs sm:text-sm font-semibold bg-sky-soft hover:bg-blue-100">
+              👁 Hiện Pinyin mặt trước
+            </button>
+            <button onclick="shuffleFlashcards()" class="px-3 py-1.5 rounded-lg border border-slate-300 text-slate-700 text-xs sm:text-sm font-semibold hover:bg-slate-100">
+              🔀 Xáo trộn
+            </button>
+          </div>
+          <div class="text-sm font-semibold text-slate-600">
+            Thẻ <span id="fc-idx" class="text-navy">1</span> / <span id="fc-total">45</span>
+          </div>
+        </div>
+        <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden mb-6">
+          <div id="fc-progress" class="bg-navy-light h-full rounded-full transition-all duration-300" style="width:2%"></div>
+        </div>
+
+        <div class="perspective w-full max-w-md mx-auto h-72 cursor-pointer" onclick="flipFlashcard()">
+          <div id="fc-inner" class="flashcard-inner">
+            <div class="flashcard-face bg-gradient-to-br from-sky-soft to-white border-2 border-blue-200 shadow-md">
+              <span id="fc-hsk-front" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-blue-100 text-navy mb-4">HSK 4</span>
+              <div id="fc-word" class="text-5xl font-bold text-navy">网络</div>
+              <div id="fc-py-front" class="hidden text-lg text-navy-light font-medium mt-3">wǎngluò</div>
+              <div class="mt-6 flex items-center gap-3">
+                <button onclick="event.stopPropagation(); speakWord(fcDeck[fcIdx].zh)" class="px-3 py-1.5 rounded-full bg-navy text-white text-xs font-semibold hover:bg-navy-dark">🔊 Phát âm</button>
+                <span class="text-xs text-slate-400">Bấm thẻ để lật</span>
+              </div>
+            </div>
+            <div class="flashcard-face flashcard-back bg-gradient-to-br from-navy to-navy-light text-white shadow-md">
+              <div class="flex items-center gap-2 mb-2">
+                <span id="fc-hsk-back" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-white/20">HSK 4</span>
+                <span id="fc-pos" class="text-xs font-medium px-2.5 py-0.5 rounded-full bg-white/15">Danh từ</span>
+              </div>
+              <div id="fc-py-back" class="text-xl font-semibold text-blue-100 mt-1">wǎngluò</div>
+              <div id="fc-hv" class="text-sm text-blue-200 mt-1">Hán Việt: Mạng lạc</div>
+              <div class="w-16 h-0.5 bg-white/30 my-3"></div>
+              <div id="fc-vi" class="text-2xl font-bold">Mạng lưới, Internet</div>
+              <button onclick="event.stopPropagation(); speakWord(fcDeck[fcIdx].zh)" class="mt-5 px-3 py-1.5 rounded-full bg-white text-navy text-xs font-semibold hover:bg-blue-50">🔊 Phát âm</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-center gap-4 mt-6">
+          <button onclick="moveFlashcard(-1)" class="px-5 py-2.5 rounded-xl bg-sky-soft text-navy font-semibold hover:bg-blue-100">← Trước</button>
+          <button onclick="flipFlashcard()" class="px-5 py-2.5 rounded-xl bg-navy text-white font-semibold hover:bg-navy-dark">🔄 Lật</button>
+          <button onclick="moveFlashcard(1)" class="px-5 py-2.5 rounded-xl bg-sky-soft text-navy font-semibold hover:bg-blue-100">Sau →</button>
+        </div>
+      </div>
+
+      <!-- SUB-TAB 5: MISTAKES -->
+      <div id="gview-mistakes" class="gview hidden bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-7 pop-in">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+          <div>
+            <h3 class="text-lg font-bold text-rose-700">Kho ôn tập câu sai</h3>
+            <p class="text-xs text-slate-500">Tự động lưu mọi câu trả lời sai ở Trắc nghiệm &amp; Điền từ ngữ pháp</p>
+          </div>
+          <button onclick="clearMistakes()" class="px-3 py-1.5 rounded-lg border border-rose-200 text-rose-700 text-xs font-semibold hover:bg-rose-50">🗑 Xóa tất cả</button>
+        </div>
+        <div id="mistakes-list" class="space-y-3"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="text-center text-xs text-slate-400 py-5 px-4">
+    Bài 20: 网络合租广告 — Ứng dụng Giáo trình &amp; Game Ôn Luyện tương tác
+  </footer>
+
+<script>
+  // ==================== DATA: 5 ĐOẠN BÀI KHÓA ====================
+  const LESSON_PARAS = [
+    {
+      zh: '我租了一个房子，但是房子太大了，一共150平方米。本来是和朋友一起住，可是他中间回国了。我觉得一个人住实在太浪费了，想找一个人合租。下面，我具体介绍一下我房子的情况。',
+      py: 'Wǒ zūle yígè fángzi, dànshì fángzi tài dà le, yígòng yìbǎi wǔshí píngfāngmǐ. Běnlái shì hé péngyou yìqǐ zhù, kěshì tā zhōngjiān huíguó le. Wǒ juéde yígè rén zhù shízài tài làngfèi le, xiǎng zhǎo yígè rén hézū. Xiàmiàn, wǒ jùtǐ jièshào yíxià wǒ fángzi de qíngkuàng.',
+      vi: 'Tôi có thuê một căn nhà, nhưng nhà rộng quá, tổng cộng 150 mét vuông. Ban đầu là ở cùng với bạn, nhưng giữa chừng cậu ấy về nước rồi. Tôi thấy ở một mình thực sự quá lãng phí nên muốn tìm một người thuê chung. Dưới đây, tôi xin giới thiệu cụ thể tình hình căn nhà của mình.'
+    },
+    {
+      zh: '我的房子周围环境很不错，购物和交通都很方便，出门走路不到3分钟就是地铁站和汽车站。虽然在城市的中心区，但房子的前后都是公园和花园，比较安静。附近住的人大部分都是上班的年轻白领，也有刚毕业的大学生、研究生和来中国学习汉语的留学生。他们在这里求职、工作、学习、旅游。大家年龄差不多，有共同语言，互帮互助，关系比较融洽。我相信，在北京这座大城市，很难找到周围环境这么好的房子。',
+      py: 'Wǒ de fángzi zhōuwéi huánjìng hěn búcuò, gòuwù hé jiāotōng dōu hěn fāngbiàn, chūmén zǒulù búdào sān fēnzhōng jiù shì dìtiězhàn hé qìchēzhàn. Suīrán zài chéngshì de zhōngxīnqū, dàn fángzi de qiánhòu dōu shì gōngyuán hé huāyuán, bǐjiào ānjìng. Fùjìn zhù de rén dàbùfen dōu shì shàngbān de niánqīng báilǐng, yě yǒu gāng bìyè de dàxuéshēng, yánjiūshēng hé lái Zhōngguó xuéxí Hànyǔ de liúxuéshēng. Tāmen zài zhèlǐ qiúzhí, gōngzuò, xuéxí, lǚyóu. Dàjiā niánlíng chàbuduō, yǒu gòngtóng yǔyán, hùbāng hùzhù, guānxì bǐjiào róngqià. Wǒ xiāngxìn, zài Běijīng zhè zuò dà chéngshì, hěn nán zhǎodào zhōuwéi huánjìng zhème hǎo de fángzi.',
+      vi: 'Môi trường xung quanh nhà tôi rất tốt, mua sắm và giao thông đều rất thuận tiện, ra khỏi cửa đi bộ chưa đến 3 phút là tới ga tàu điện ngầm và trạm xe buýt. Tuy nằm ở khu trung tâm thành phố, nhưng phía trước và phía sau nhà đều là công viên và vườn hoa, khá yên tĩnh. Người sống gần đây phần lớn là nhân viên văn phòng trẻ đi làm, cũng có sinh viên đại học mới tốt nghiệp, nghiên cứu sinh và du học sinh đến Trung Quốc học tiếng Hán. Họ ở đây tìm việc, làm việc, học tập, du lịch. Mọi người tuổi tác xấp xỉ nhau, có ngôn ngữ chung, giúp đỡ lẫn nhau, quan hệ khá hòa hợp. Tôi tin rằng, ở thành phố lớn như Bắc Kinh, rất khó tìm được căn nhà có môi trường xung quanh tốt như thế này.'
+    },
+    {
+      zh: '我的房子包括两间卧室、两个卫生间，还有客厅、餐厅和厨房。房子装修得很好，房间里有空调、洗衣机、冰箱、电视、电话和必要的家具，住着很舒服，这也是我不想搬家的主要原因。就是房租有点儿贵，一个月7000元。不过两个人住的话，一人3500元，就不算很贵了。',
+      py: 'Wǒ de fángzi bāokuò liǎng jiān wòshì, liǎng gè wèishēngjiān, háiyǒu kètīng, cāntīng hé chúfáng. Fángzi zhuāngxiū de hěn hǎo, fángjiān li yǒu kōngtiáo, xǐyījī, bīngxiāng, diànshì, diànhuà hé bìyào de jiājù, zhùzhe hěn shūfu, zhè yě shì wǒ bù xiǎng bānjiā de zhǔyào yuányīn. Jiùshì fángzū yǒudiǎnr guì, yígè yuè qīqiān yuán. Búguò liǎng gè rén zhù de huà, yìrén sānqiān wǔbǎi yuán, jiù bú suàn hěn guì le.',
+      vi: 'Nhà tôi gồm hai phòng ngủ, hai nhà vệ sinh, còn có phòng khách, phòng ăn và nhà bếp. Nhà được trang trí sửa sang rất đẹp, trong phòng có điều hòa, máy giặt, tủ lạnh, tivi, điện thoại và đồ nội thất cần thiết, ở rất thoải mái, đây cũng là nguyên nhân chính khiến tôi không muốn chuyển nhà. Chỉ là tiền thuê nhà hơi đắt một chút, một tháng 7.000 tệ. Nhưng nếu hai người ở thì mỗi người 3.500 tệ, cũng không tính là đắt lắm.'
+    },
+    {
+      zh: '另外，我从不抽烟，也不喜欢别人抽烟，但是喜欢喝点儿啤酒。所以如果有人想和我合租，最好也不抽烟。我非常喜欢弹吉他，也非常喜欢运动。如果是学生（大学生、研究生、留学生）更好，男生女生都可以，我们可以一起学习、讨论问题、锻炼，还可以一起唱歌。',
+      py: 'Lìngwài, wǒ cóng bù chōuyān, yě bù xǐhuan biérén chōuyān, dànshì xǐhuan hē diǎnr píjiǔ. Suǒyǐ rúguǒ yǒurén xiǎng hé wǒ hézū, zuìhǎo yě bù chōuyān. Wǒ fēicháng xǐhuan tán jítā, yě fēicháng xǐhuan yùndòng. Rúguǒ shì xuésheng (dàxuéshēng, yánjiūshēng, liúxuéshēng) gèng hǎo, nánshēng nǚshēng dōu kěyǐ, wǒmen kěyǐ yìqǐ xuéxí, tǎolùn wèntí, duànliàn, hái kěyǐ yìqǐ chànggē.',
+      vi: 'Ngoài ra, tôi không bao giờ hút thuốc, cũng không thích người khác hút thuốc, nhưng thích uống chút bia. Vì vậy nếu có ai muốn thuê chung với tôi thì tốt nhất cũng không hút thuốc. Tôi rất thích chơi đàn ghi-ta, cũng rất thích thể thao. Nếu là sinh viên (sinh viên đại học, nghiên cứu sinh, du học sinh) thì càng tốt, nam hay nữ đều được, chúng ta có thể cùng học tập, thảo luận vấn đề, tập thể dục, còn có thể cùng nhau hát hò.'
+    },
+    {
+      zh: '说了半天，还没告诉你我的名字呢。我叫杰克，来自美国，今年23岁。如果有人想和我合租，请和我联系，可以打电话，也可以发邮件。我的电话是010-13801380，我的电子邮箱是jieke@yahoo.com。如果觉得我介绍得不具体，也可以先来看看房子再作决定。',
+      py: 'Shuōle bàntiān, hái méi gàosu nǐ wǒ de míngzi ne. Wǒ jiào Jiékè, láizì Měiguó, jīnnián èrshísān suì. Rúguǒ yǒurén xiǎng hé wǒ hézū, qǐng hé wǒ liánxì, kěyǐ dǎ diànhuà, yě kěyǐ fā yóujiàn. Wǒ de diànhuà shì líng yī líng - yī sān bā líng yī sān bā líng, wǒ de diànzǐ yóuxiāng shì jieke@yahoo.com. Rúguǒ juéde wǒ jièshào de bú jùtǐ, yě kěyǐ xiān lái kànkan fángzi zài zuò juédìng.',
+      vi: 'Nói nãy giờ rồi mà vẫn chưa nói cho bạn biết tên tôi. Tôi tên là Jack, đến từ Mỹ, năm nay 23 tuổi. Nếu có ai muốn thuê chung với tôi, xin hãy liên hệ với tôi, có thể gọi điện thoại, cũng có thể gửi email. Số điện thoại của tôi là 010-13801380, địa chỉ email của tôi là jieke@yahoo.com. Nếu thấy tôi giới thiệu chưa cụ thể, bạn cũng có thể qua xem nhà trước rồi mới quyết định.'
+    }
+  ];
+
+  // ==================== DATA: 45 TỪ VỰNG HSK 4+ ====================
+  const VOCAB = [
+    { zh: '网络', py: 'wǎngluò', hv: 'Mạng lạc', level: 'HSK 5', pos: 'Danh từ', vi: 'Mạng lưới, Internet' },
+    { zh: '合租', py: 'hézū', hv: 'Hợp tô', level: 'Mở rộng', pos: 'Động từ', vi: 'Thuê chung (nhà)' },
+    { zh: '广告', py: 'guǎnggào', hv: 'Quảng cáo', level: 'HSK 4', pos: 'Danh từ', vi: 'Quảng cáo' },
+    { zh: '租', py: 'zū', hv: 'Tô', level: 'HSK 4', pos: 'Động từ', vi: 'Thuê' },
+    { zh: '平方米', py: 'píngfāngmǐ', hv: 'Bình phương mễ', level: 'HSK 5', pos: 'Lượng từ', vi: 'Mét vuông (m²)' },
+    { zh: '本来', py: 'běnlái', hv: 'Bản lai', level: 'HSK 4', pos: 'Phó/Tính từ', vi: 'Vốn dĩ, ban đầu' },
+    { zh: '实在', py: 'shízài', hv: 'Thực tại', level: 'HSK 4', pos: 'Phó từ', vi: 'Thực sự, quả thực' },
+    { zh: '浪费', py: 'làngfèi', hv: 'Lãng phí', level: 'HSK 4', pos: 'Động/Tính từ', vi: 'Lãng phí' },
+    { zh: '具体', py: 'jùtǐ', hv: 'Cụ thể', level: 'HSK 5', pos: 'Tính từ', vi: 'Cụ thể' },
+    { zh: '情况', py: 'qíngkuàng', hv: 'Tình huống', level: 'HSK 4', pos: 'Danh từ', vi: 'Tình hình, hoàn cảnh' },
+    { zh: '周围', py: 'zhōuwéi', hv: 'Chu vi', level: 'HSK 4', pos: 'Danh từ', vi: 'Xung quanh' },
+    { zh: '购物', py: 'gòuwù', hv: 'Cấu vật', level: 'HSK 4', pos: 'Động từ', vi: 'Mua sắm' },
+    { zh: '交通', py: 'jiāotōng', hv: 'Giao thông', level: 'HSK 4', pos: 'Danh từ', vi: 'Giao thông' },
+    { zh: '中心区', py: 'zhōngxīnqū', hv: 'Trung tâm khu', level: 'HSK 4+', pos: 'Danh từ', vi: 'Khu trung tâm' },
+    { zh: '大部分', py: 'dàbùfen', hv: 'Đại bộ phận', level: 'HSK 4', pos: 'Danh từ', vi: 'Phần lớn, đa số' },
+    { zh: '白领', py: 'báilǐng', hv: 'Bạch lĩnh', level: 'Mở rộng', pos: 'Danh từ', vi: 'Nhân viên văn phòng' },
+    { zh: '毕业', py: 'bìyè', hv: 'Tất nghiệp', level: 'HSK 4', pos: 'Động từ', vi: 'Tốt nghiệp' },
+    { zh: '研究生', py: 'yánjiūshēng', hv: 'Nghiên cứu sinh', level: 'HSK 4', pos: 'Danh từ', vi: 'Nghiên cứu sinh' },
+    { zh: '留学生', py: 'liúxuéshēng', hv: 'Lưu học sinh', level: 'HSK 4', pos: 'Danh từ', vi: 'Du học sinh' },
+    { zh: '求职', py: 'qiúzhí', hv: 'Cầu chức', level: 'HSK 6', pos: 'Động từ', vi: 'Tìm việc làm' },
+    { zh: '年龄', py: 'niánlíng', hv: 'Niên linh', level: 'HSK 4', pos: 'Danh từ', vi: 'Tuổi tác' },
+    { zh: '差不多', py: 'chàbuduō', hv: 'Sai bất đa', level: 'HSK 4', pos: 'Phó/Tính từ', vi: 'Xấp xỉ, gần giống' },
+    { zh: '共同', py: 'gòngtóng', hv: 'Cộng đồng', level: 'HSK 4', pos: 'Tính từ', vi: 'Chung' },
+    { zh: '互帮互助', py: 'hùbāng hùzhù', hv: 'Hỗ bang hỗ trợ', level: 'Mở rộng', pos: 'Thành ngữ', vi: 'Giúp đỡ lẫn nhau' },
+    { zh: '融洽', py: 'róngqià', hv: 'Dung hiệp', level: 'HSK 6', pos: 'Tính từ', vi: 'Hòa hợp, thân thiện' },
+    { zh: '包括', py: 'bāokuò', hv: 'Bao quát', level: 'HSK 5', pos: 'Động từ', vi: 'Bao gồm' },
+    { zh: '卧室', py: 'wòshì', hv: 'Ngọa thất', level: 'HSK 5', pos: 'Danh từ', vi: 'Phòng ngủ' },
+    { zh: '客厅', py: 'kètīng', hv: 'Khách sảnh', level: 'HSK 4', pos: 'Danh từ', vi: 'Phòng khách' },
+    { zh: '餐厅', py: 'cāntīng', hv: 'Xan sảnh', level: 'HSK 4', pos: 'Danh từ', vi: 'Phòng ăn, nhà hàng' },
+    { zh: '厨房', py: 'chúfáng', hv: 'Trù phòng', level: 'HSK 4', pos: 'Danh từ', vi: 'Nhà bếp' },
+    { zh: '装修', py: 'zhuāngxiū', hv: 'Trang tu', level: 'HSK 5', pos: 'Động từ', vi: 'Trang trí, sửa sang nhà' },
+    { zh: '空调', py: 'kōngtiáo', hv: 'Không điều', level: 'HSK 4', pos: 'Danh từ', vi: 'Điều hòa' },
+    { zh: '洗衣机', py: 'xǐyījī', hv: 'Tẩy y cơ', level: 'HSK 4', pos: 'Danh từ', vi: 'Máy giặt' },
+    { zh: '必要', py: 'bìyào', hv: 'Tất yếu', level: 'HSK 5', pos: 'Tính từ', vi: 'Cần thiết' },
+    { zh: '家具', py: 'jiājù', hv: 'Gia cụ', level: 'HSK 4', pos: 'Danh từ', vi: 'Đồ nội thất' },
+    { zh: '原因', py: 'yuányīn', hv: 'Nguyên nhân', level: 'HSK 4', pos: 'Danh từ', vi: 'Nguyên nhân' },
+    { zh: '房租', py: 'fángzū', hv: 'Phòng tô', level: 'HSK 4+', pos: 'Danh từ', vi: 'Tiền thuê nhà' },
+    { zh: '不过', py: 'búguò', hv: 'Bất quá', level: 'HSK 4', pos: 'Liên từ', vi: 'Nhưng mà, tuy nhiên' },
+    { zh: '另外', py: 'lìngwài', hv: 'Lệnh ngoại', level: 'HSK 4', pos: 'Liên/Phó từ', vi: 'Ngoài ra' },
+    { zh: '抽烟', py: 'chōuyān', hv: 'Trừu yên', level: 'HSK 4', pos: 'Động từ', vi: 'Hút thuốc' },
+    { zh: '吉他', py: 'jítā', hv: 'Cát tha', level: 'Mở rộng', pos: 'Danh từ', vi: 'Đàn ghi-ta' },
+    { zh: '讨论', py: 'tǎolùn', hv: 'Thảo luận', level: 'HSK 4', pos: 'Động từ', vi: 'Thảo luận' },
+    { zh: '半天', py: 'bàntiān', hv: 'Bán thiên', level: 'HSK 4', pos: 'Danh từ', vi: 'Nửa ngày, một lúc lâu' },
+    { zh: '联系', py: 'liánxì', hv: 'Liên hệ', level: 'HSK 4', pos: 'Động từ', vi: 'Liên hệ' },
+    { zh: '电子邮箱', py: 'diànzǐ yóuxiāng', hv: 'Điện tử bưu sương', level: 'HSK 4+', pos: 'Danh từ', vi: 'Địa chỉ email' }
+  ];
+
+  // ==================== DATA: 10 CÂU ĐỌC HIỂU ====================
+  const QA_LIST = [
+    { q: '(1) 找出说明房子大小的语句。', py: 'Zhǎochū shuōmíng fángzi dàxiǎo de yǔjù.', vi: 'Tìm câu văn nói rõ kích thước căn nhà.', a: '房子太大了，一共150平方米。' },
+    { q: '(2) 找出说明“我”想找人合租的原因的语句。', py: 'Zhǎochū shuōmíng “wǒ” xiǎng zhǎo rén hézū de yuányīn de yǔjù.', vi: 'Tìm câu nói rõ nguyên nhân "tôi" muốn tìm người thuê chung.', a: '本来是和朋友一起住，可是他中间回国了。我觉得一个人住实在太浪费了，想找一个人合租。' },
+    { q: '(3) 找出描写房子周围环境的语句。', py: 'Zhǎochū miáoxiě fángzi zhōuwéi huánjìng de yǔjù.', vi: 'Tìm câu miêu tả môi trường xung quanh căn nhà.', a: '我的房子周围环境很不错，购物和交通都很方便，出门走路不到3分钟就是地铁站和汽车站。虽然在城市的中心区，但房子的前后都是公园和花园，比较安静。' },
+    { q: '(4) 找出描写“我”和周围住的人之间关系的语句。', py: 'Zhǎochū miáoxiě “wǒ” hé zhōuwéi zhù de rén zhījiān guānxì de yǔjù.', vi: 'Tìm câu miêu tả mối quan hệ giữa "tôi" và những người sống xung quanh.', a: '大家年龄差不多，有共同语言，互帮互助，关系比较融洽。' },
+    { q: '(5) 找出说明房子结构的语句。', py: 'Zhǎochū shuōmíng fángzi jiégòu de yǔjù.', vi: 'Tìm câu nói rõ kết cấu căn nhà.', a: '我的房子包括两间卧室、两个卫生间，还有客厅、餐厅和厨房。' },
+    { q: '(6) 找出说明房租情况的语句。', py: 'Zhǎochū shuōmíng fángzū qíngkuàng de yǔjù.', vi: 'Tìm câu nói rõ tình hình tiền thuê nhà.', a: '就是房租有点儿贵，一个月7000元。不过两个人住的话，一人3500元，就不算很贵了。' },
+    { q: '(7) “我”不想搬家的主要原因是什么？', py: '“Wǒ” bù xiǎng bānjiā de zhǔyào yuányīn shì shénme?', vi: 'Nguyên nhân chính khiến "tôi" không muốn chuyển nhà là gì?', a: '房子装修得很好，房间里有空调、洗衣机、冰箱、电视、电话和必要的家具，住着很舒服。' },
+    { q: '(8) “我”对合租者的希望是什么？', py: '“Wǒ” duì hézūzhě de xīwàng shì shénme?', vi: 'Mong muốn của "tôi" đối với người thuê chung là gì?', a: '最好也不抽烟。如果是学生（大学生、研究生、留学生）更好，男生女生都可以。' },
+    { q: '(9) 找出介绍“我”的爱好的语句。', py: 'Zhǎochū jièshào “wǒ” de àihào de yǔjù.', vi: 'Tìm câu giới thiệu sở thích của "tôi".', a: '喜欢喝点儿啤酒。我非常喜欢弹吉他，也非常喜欢运动。' },
+    { q: '(10) 如果有人想合租，怎么联系“我”？', py: 'Rúguǒ yǒurén xiǎng hézū, zěnme liánxì “wǒ”?', vi: 'Nếu có người muốn thuê chung thì liên hệ với "tôi" thế nào?', a: '可以打电话（010-13801380），也可以发邮件（jieke@yahoo.com）。' }
+  ];
+
+  // ==================== DATA: 6 CẤU TRÚC NGỮ PHÁP ====================
+  const GRAMMAR_POINTS = [
+    { name: '本来 (běnlái)', desc: 'Phó từ/Tính từ: Vốn dĩ, ban đầu. Thường dùng ở vế trước, vế sau đi kèm 可是/但是/不过 để biểu thị sự việc thực tế thay đổi so với dự định ban đầu.', ex: '本来是和朋友一起住，可是他中间回国了。', exVi: 'Ban đầu là ở cùng bạn, nhưng giữa chừng cậu ấy về nước rồi.' },
+    { name: '下面，(xiàmiàn,)', desc: 'Dùng để chuyển tiếp ý, dẫn dắt người đọc/người nghe vào phần nội dung chi tiết phía sau.', ex: '下面，我具体介绍一下我房子的情况。', exVi: 'Dưới đây, tôi xin giới thiệu cụ thể tình hình căn nhà của mình.' },
+    { name: '不过 (búguò)', desc: 'Liên từ chuyển ý nhẹ hơn 但是/可是, dùng để bổ sung hoặc điều chỉnh lại ý kiến/điều kiện ở vế trước.', ex: '房租有点儿贵，不过两个人住的话，就不算很贵了。', exVi: 'Tiền thuê hơi đắt, nhưng nếu hai người ở thì không tính là đắt lắm.' },
+    { name: '就是 (jiùshì)', desc: 'Dùng để nêu ra điểm hạn chế, khuyết điểm hoặc điều kiện bất lợi nhỏ sau khi đã khen ngợi ưu điểm.', ex: '我的房子住着很舒服，就是房租有点儿贵，一个月7000元。', exVi: 'Nhà tôi ở rất thoải mái, chỉ là tiền thuê hơi đắt, 7.000 tệ/tháng.' },
+    { name: '如果……，也可以……', desc: 'Cấu trúc giả thiết – lựa chọn linh hoạt: Nếu..., thì cũng có thể...', ex: '如果觉得我介绍得不具体，也可以先来看看房子再作决定。', exVi: 'Nếu thấy tôi giới thiệu chưa cụ thể, bạn cũng có thể xem nhà trước rồi quyết định.' },
+    { name: '因为……，所以……', desc: 'Cấu trúc nhân quả. Trong văn viết có thể dùng đầy đủ hoặc lược bỏ 因为/所以 khi ngữ nghĩa đã rõ ràng.', ex: '因为房子装修得很好……，所以我不想搬家。', exVi: 'Vì nhà sửa sang rất đẹp..., nên tôi không muốn chuyển nhà.' }
+  ];
+
+  // ==================== DATA: 6 BÀI TẬP THỰC HÀNH VIẾT ====================
+  const PRACTICE_LIST = [
+    {
+      q: '1. 下面的语段中，什么地方省略了“另外”？',
+      py: 'Xiàmiàn de yǔduàn zhōng, shénme dìfang shěnglüè le “lìngwài”?',
+      vi: 'Trong đoạn văn dưới đây, chỗ nào đã lược bỏ từ "另外" (ngoài ra)?',
+      a: 'Chỗ lược bỏ là trước câu “我从不抽烟”:<br>我非常喜欢弹吉他，也非常喜欢运动。合租者可以是男生，也可以是女生。我们可以一起学习、讨论问题、锻炼，还可以一起唱歌。<strong>【另外，】</strong>我从不抽烟，所以如果有人想和我合租，最好也不抽烟。'
+    },
+    {
+      q: '2. 试试看，用“因为……，所以……”改写下面的句子。',
+      py: 'Shìshi kàn, yòng “yīnwèi..., suǒyǐ...” gǎixiě xiàmiàn de jùzi.',
+      vi: 'Thử dùng cấu trúc "因为……，所以……" để viết lại câu dưới đây.',
+      a: '<strong>【因为】</strong>房子装修得很好，房间里有空调、洗衣机、冰箱、电视、电话和必要的家具，住着很舒服，<strong>【所以】</strong>这也是我不想搬家的主要原因。'
+    },
+    {
+      q: '3. 下面的语段中，哪些词语可以换成“不过”？什么地方省略了“就是”？什么地方省略了“所以”？',
+      py: 'Xiàmiàn de yǔduàn zhōng, nǎxiē cíyǔ kěyǐ huànchéng “búguò”? Shénme dìfang shěnglüè le “jiùshì”? Shénme dìfang shěnglüè le “suǒyǐ”?',
+      vi: 'Trong đoạn văn dưới đây, từ nào có thể thay bằng "不过"? Chỗ nào lược bỏ "就是"? Chỗ nào lược bỏ "所以"?',
+      a: '• Thay bằng “不过”: “但是” hoặc “可是”.<br>• Lược bỏ “就是”: trước “房子太大了，一共150平方米”.<br>• Lược bỏ “所以”: trước “我觉得一个人住实在太浪费了”.<br>➜ 我租了一个房子，<strong>【就是】</strong>房子太大了，一共150平方米。本来是和朋友一起住，<strong>【不过/可是】</strong>他中间回国了。我的房子周围环境很不错，在北京很难找到这么舒服的房子。<strong>【所以】</strong>我觉得一个人住实在太浪费了，想找一个人合租。'
+    },
+    {
+      q: '4. 试试看，把“就是冬天的时候有点儿冷”前面的内容补充完整。',
+      py: 'Shìshi kàn, bǎ “jiùshì dōngtiān de shíhou yǒudiǎnr lěng” qiánmiàn de nèiróng bǔchōng wánzhěng.',
+      vi: 'Thử bổ sung phần phía trước của câu "chỉ là vào mùa đông hơi lạnh một chút".',
+      a: '<strong>Gợi ý:</strong> 这个房子周围环境很好，面积也很大，家具也很齐全，住着很舒服，<strong>【就是冬天的时候有点儿冷】</strong>。'
+    },
+    {
+      q: '5. 请模仿下面的语段，介绍一下你的房子。',
+      py: 'Qǐng mófǎng xiàmiàn de yǔduàn, jièshào yíxià nǐ de fángzi.',
+      vi: 'Hãy bắt chước đoạn văn trong sách để giới thiệu căn nhà của bạn.',
+      a: '<strong>Bài mẫu:</strong> 我的房子包括两间卧室、一个卫生间，还有客厅和厨房。房子装修得比较简单，但是非常干净。房间里有空调、洗衣机、冰箱、热水器和必要的家具，住着很舒服，这也是我不想搬家的原因。就是离地铁站有点儿远，不过骑自行车只需要十分钟，就不算很远了。'
+    },
+    {
+      q: '6. 请模仿下面的语段，用“我们班的同学”、“他们”、“大家”介绍一下你们班的同学。',
+      py: 'Qǐng mófǎng xiàmiàn de yǔduàn, yòng “wǒmen bān de tóngxué”, “tāmen”, “dàjiā” jièshào yíxià nǐmen bān de tóngxué.',
+      vi: 'Hãy bắt chước đoạn văn mẫu, dùng "我们班的同学", "他们", "大家" để giới thiệu về các bạn cùng lớp.',
+      a: '<strong>Bài mẫu:</strong> 我们班的同学大部分都是刚毕业的大学生，也有工作了几年的上班族。他们来自不同的国家，在这里学习汉语、了解中国文化、交朋友。大家年龄差不多，有共同语言，互帮互助，关系非常融洽。'
+    }
+  ];
+
+  // ==================== DATA: BÀI VĂN MẪU ====================
+  const ESSAY_ZH = `我叫大卫，来自美国，今年25岁。我租了一套普通住宅，但是房子太大了，一共120平方米。本来是打算和朋友一起住的，可是他临时回国了。我觉得一个人住实在太浪费了，所以想找一个人合租。下面，我具体介绍一下我房子的情况。
+这套房子位于8层楼的第3层，精装修，南北朝向，两室一厅两卫。两个大房间每间都有25到30平方米，还有宽敞的厨房。房子配置非常齐全，有床、热水器、洗衣机、冰箱、电视机、网络、电话和空调，家具也都齐了，住着特别舒服。
+我的房子周围环境很不错。虽然在市中心，但环境非常安静，离公园和地铁站都不太远。附近有两家大型超市和商场，购物、出行都很方便。这也是我不想搬家的主要原因。
+房租是按月付，每月3000元。我觉得如果两个人合租，平摊下来的话，压力就不算太大了。
+另外，我希望合租者最好是不吸烟的人，大学生或者研究生更好，男女不限。只要你爱干净、好相处，我们一定可以成为好朋友，平时还可以一起做饭、聊天或者锻炼身体。
+如果你觉得我的房子还不错，或者觉得我介绍得不够具体，可以先来看看房子再作决定。欢迎随时和我联系！我的联系电话是010-38001234，电子邮箱是dawei@hotmail.com。`;
+
+  const ESSAY_PY = `Wǒ jiào Dàwèi, láizì Měiguó, jīnnián 25 suì. Wǒ zūle yí tào pǔtōng zhùzhái, dànshì fángzi tài dà le, yígòng 120 píngfāngmǐ. Běnlái shì dǎsuàn hé péngyou yìqǐ zhù de, kěshì tā línshí huíguó le. Wǒ juéde yígè rén zhù shízài tài làngfèi le, suǒyǐ xiǎng zhǎo yígè rén hézū. Xiàmiàn, wǒ jùtǐ jièshào yíxià wǒ fángzi de qíngkuàng.
+Zhè tào fángzi wèiyú 8 céng lóu de dì 3 céng, jīng zhuāngxiū, nánběi cháoxiàng, liǎng shì yì tīng liǎng wèi. Liǎng gè dà fángjiān měi jiān dōu yǒu 25 dào 30 píngfāngmǐ, hái yǒu kuānchǎng de chúfáng. Fángzi pèizhì fēicháng qíquán, yǒu chuáng, rèshuǐqì, xǐyījī, bīngxiāng, diànshìjī, wǎngluò, diànhuà hé kōngtiáo, jiājù yě dōu qí le, zhùzhe tèbié shūfu.
+Wǒ de fángzi zhōuwéi huánjìng hěn búcuò. Suīrán zài shì zhōngxīn, dàn huánjìng fēicháng ānjìng, lí gōngyuán hé dìtiězhàn dōu bú tài yuǎn. Fùjìn yǒu liǎng jiā dàxíng chāoshì hé shāngchǎng, gòuwù, chūxíng dōu hěn fāngbiàn. Zhè yě shì wǒ bù xiǎng bānjiā de zhǔyào yuányīn.
+Fángzū shì àn yuè fù, měi yuè 3000 yuán. Wǒ juéde rúguǒ liǎng gè rén hézū, píngtān xiàlái de huà, yālì jiù bú suàn tài dà le.
+Lìngwài, wǒ xīwàng hézūzhě zuìhǎo shì bù xīyān de rén, dàxuéshēng huòzhě yánjiūshēng gèng hǎo, nánnǚ bú xiàn. Zhǐyào nǐ ài gānjìng, hǎo xiāngchǔ, wǒmen yídìng kěyǐ chéngwéi hǎo péngyou, píngshí hái kěyǐ yìqǐ zuòfàn, liáotiān huòzhě duànliàn shēntǐ.
+Rúguǒ nǐ juéde wǒ de fángzi hái búcuò, huòzhě juéde wǒ jièshào de búgòu jùtǐ, kěyǐ xiān lái kànkan fángzi zài zuò juédìng. Huānyíng suíshí hé wǒ liánxì! Wǒ de liánxì diànhuà shì 010-38001234, diànzǐ yóuxiāng shì dawei@hotmail.com.`;
+
+  const ESSAY_VI = `Tôi tên là David, đến từ Mỹ, năm nay 25 tuổi. Tôi có thuê một căn hộ chung cư bình thường, nhưng nhà rộng quá, tổng cộng 120 mét vuông. Ban đầu dự định ở cùng với bạn, nhưng cậu ấy đột xuất về nước. Tôi thấy ở một mình thực sự quá lãng phí nên muốn tìm một người thuê chung. Dưới đây, tôi xin giới thiệu cụ thể tình hình căn nhà của mình.
+Căn hộ này nằm ở tầng 3 của tòa nhà 8 tầng, nội thất hoàn thiện cao cấp, hướng Nam–Bắc, gồm 2 phòng ngủ, 1 phòng khách và 2 nhà vệ sinh. Hai phòng ngủ lớn mỗi phòng rộng 25 đến 30 mét vuông, còn có phòng bếp rộng rãi. Trang thiết bị trong nhà rất đầy đủ: giường, bình nóng lạnh, máy giặt, tủ lạnh, tivi, internet, điện thoại và điều hòa, đồ nội thất cũng đầy đủ, ở đặc biệt thoải mái.
+Môi trường xung quanh nhà tôi rất tốt. Tuy nằm ở trung tâm thành phố nhưng không khí rất yên tĩnh, cách công viên và ga tàu điện ngầm không xa. Gần đó có hai siêu thị và trung tâm thương mại lớn, mua sắm và đi lại đều rất thuận tiện. Đây cũng là lý do chính khiến tôi không muốn chuyển nhà.
+Tiền thuê trả theo tháng, mỗi tháng 3.000 tệ. Tôi thấy nếu hai người thuê chung, chia đôi ra thì áp lực chi phí cũng không lớn lắm.
+Ngoài ra, tôi hy vọng người thuê chung tốt nhất là người không hút thuốc, sinh viên đại học hoặc nghiên cứu sinh thì càng tốt, không phân biệt nam nữ. Chỉ cần bạn yêu thích sự sạch sẽ và dễ gần, chúng ta nhất định sẽ trở thành bạn tốt, ngày thường còn có thể cùng nhau nấu ăn, trò chuyện hoặc tập thể dục.
+Nếu bạn thấy căn nhà của tôi ổn, hoặc thấy tôi giới thiệu chưa đủ cụ thể, bạn có thể qua xem nhà trước rồi mới quyết định. Hoan nghênh liên hệ với tôi bất cứ lúc nào! Số điện thoại liên hệ của tôi là 010-38001234, email là dawei@hotmail.com.`;
+
+  // ==================== DATA: GAME ĐIỀN TỪ NGỮ PHÁP ====================
+  const GRAMMAR_QUIZ = [
+    { sentence: '______是和朋友一起住，可是他中间回国了。', full: '本来是和朋友一起住，可是他中间回国了。', answer: '本来', options: ['本来', '不过', '就是', '下面，'], vi: 'Ban đầu vốn là ở cùng với bạn, nhưng giữa chừng cậu ấy về nước rồi.', explain: '<strong>本来</strong>: Chỉ dự định/tình trạng ban đầu, vế sau thường có 可是/但是/不过.' },
+    { sentence: '______，我具体介绍一下我房子的情况。', full: '下面，我具体介绍一下我房子的情况。', answer: '下面，', options: ['下面，', '本来', '就是', '所以'], vi: 'Dưới đây, tôi xin giới thiệu cụ thể tình hình căn nhà của mình.', explain: '<strong>下面，</strong>: Dẫn dắt người đọc/người nghe vào nội dung chi tiết phía sau.' },
+    { sentence: '房租有点儿贵，______两个人住的话，就不算很贵了。', full: '房租有点儿贵，不过两个人住的话，就不算很贵了。', answer: '不过', options: ['不过', '下面，', '因为', '所以'], vi: 'Tiền thuê hơi đắt một chút, nhưng nếu hai người ở thì không tính là đắt lắm.', explain: '<strong>不过</strong>: Liên từ chuyển ý nhẹ hơn 但是/可是.' },
+    { sentence: '我的房子住着很舒服，______房租有点儿贵，一个月7000元。', full: '我的房子住着很舒服，就是房租有点儿贵，一个月7000元。', answer: '就是', options: ['就是', '本来', '因为', '下面，'], vi: 'Nhà tôi ở rất thoải mái, chỉ là tiền thuê hơi đắt, một tháng 7.000 tệ.', explain: '<strong>就是</strong>: Nêu điểm hạn chế nhỏ sau khi khen ngợi ưu điểm.' },
+    { sentence: '______觉得我介绍得不具体，______先来看看房子再作决定。', full: '如果觉得我介绍得不具体，也可以先来看看房子再作决定。', answer: '如果……，也可以……', options: ['如果……，也可以……', '因为……，所以……', '本来……，可是……', '虽然……，但是……'], vi: 'Nếu thấy tôi giới thiệu chưa cụ thể, bạn cũng có thể qua xem nhà trước rồi mới quyết định.', explain: '<strong>如果……，也可以……</strong>: Cấu trúc giả thiết – lựa chọn linh hoạt.' },
+    { sentence: '______房子装修得很好，住着很舒服，______我不想搬家。', full: '因为房子装修得很好，住着很舒服，所以我不想搬家。', answer: '因为……，所以……', options: ['因为……，所以……', '如果……，也可以……', '本来……，下面，', '就是……，不过……'], vi: 'Vì nhà được trang trí rất đẹp, ở rất thoải mái, nên tôi không muốn chuyển nhà.', explain: '<strong>因为……，所以……</strong>: Cấu trúc quan hệ nhân quả.' },
+    { sentence: '这个工作我很喜欢，工资也很高，______离家有点儿远。', full: '这个工作我很喜欢，工资也很高，就是离家有点儿远。', answer: '就是', options: ['就是', '本来', '下面，', '因为'], vi: 'Công việc này tôi rất thích, lương cũng cao, chỉ là hơi xa nhà một chút.', explain: '<strong>就是</strong>: Đứng sau ưu điểm để nêu hạn chế nhỏ ("chỉ là...").' },
+    { sentence: '______我想去机场送他，可那天有急事，没去成。', full: '本来我想去机场送他，可那天有急事，没去成。', answer: '本来', options: ['本来', '不过', '就是', '下面，'], vi: 'Vốn dĩ tôi muốn ra sân bay tiễn anh ấy, nhưng hôm đó có việc gấp nên không đi được.', explain: '<strong>本来</strong>: Dự định ban đầu tương phản với thực tế ở vế sau (可).' },
+    { sentence: '这个房子周围环境很好，______离公司有点儿远。', full: '这个房子周围环境很好，不过离公司有点儿远。', answer: '不过', options: ['不过', '下面，', '本来', '所以'], vi: 'Môi trường xung quanh căn nhà này rất tốt, tuy nhiên cách công ty hơi xa một chút.', explain: '<strong>不过</strong>: Chuyển ý nhẹ nhàng.' },
+    { sentence: '今天是李明的生日。______请大家一起唱“生日快乐歌”。', full: '今天是李明的生日。下面，请大家一起唱“生日快乐歌”。', answer: '下面，', options: ['下面，', '就是', '不过', '本来'], vi: 'Hôm nay là sinh nhật Lý Minh. Tiếp theo, mời mọi người cùng hát bài "Chúc mừng sinh nhật".', explain: '<strong>下面，</strong>: Dẫn dắt sang hoạt động kế tiếp.' },
+    { sentence: '______你觉得来我家不方便，我______去你那儿。', full: '如果你觉得来我家不方便，我也可以去你那儿。', answer: '如果……，也可以……', options: ['如果……，也可以……', '因为……，所以……', '本来……，就是……', '下面，……，不过……'], vi: 'Nếu bạn thấy đến nhà tôi không tiện, tôi cũng có thể qua chỗ bạn.', explain: '<strong>如果……，也可以……</strong>: Phương án lựa chọn thay thế.' },
+    { sentence: '______这里附近有很多公园，______环境比较安静。', full: '因为这里附近有很多公园，所以环境比较安静。', answer: '因为……，所以……', options: ['因为……，所以……', '如果……，也可以……', '就是……，不过……', '本来……，下面，'], vi: 'Vì gần đây có nhiều công viên, nên môi trường khá yên tĩnh.', explain: '<strong>因为……，所以……</strong>: Nối nguyên nhân và kết quả.' }
+  ];
+
+  // ==================== UTILITIES ====================
+  let score = 0;
+  let streak = 0;
+  let mistakes = [];
+
+  function updateStats(isCorrect) {
+    if (isCorrect) {
+      streak++;
+      score += 10 + Math.min(streak, 5) * 2;
+    } else {
+      streak = 0;
+    }
+    document.getElementById('stat-score').textContent = score;
+    document.getElementById('stat-streak').textContent = streak;
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.remove('hidden');
+    clearTimeout(window._toastTimer);
+    window._toastTimer = setTimeout(() => t.classList.add('hidden'), 2200);
+  }
+
+  function shuffle(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function speakWord(text) {
+    if (!('speechSynthesis' in window)) {
+      showToast('Trình duyệt không hỗ trợ phát âm Web Speech API.');
+      return;
+    }
+    try {
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'zh-CN';
+      u.rate = 0.9;
+      window.speechSynthesis.speak(u);
+    } catch (e) {
+      showToast('Không thể phát âm lúc này.');
+    }
+  }
+
+  // ==================== MAIN TABS ====================
+  function switchMainTab(name) {
+    document.querySelectorAll('.main-panel').forEach(p => p.classList.add('hidden'));
+    document.getElementById('panel-' + name).classList.remove('hidden');
+
+    document.querySelectorAll('.mtab-btn').forEach(btn => {
+      if (btn.id === 'mtab-game') {
+        btn.className = 'mtab-btn whitespace-nowrap px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100';
+      } else {
+        btn.className = 'mtab-btn whitespace-nowrap px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-sky-soft text-navy hover:bg-blue-100';
+      }
+    });
+
+    const active = document.getElementById('mtab-' + name);
+    if (name === 'game') {
+      active.className = 'mtab-btn whitespace-nowrap px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-amber-500 text-white shadow-sm';
+      document.getElementById('lesson-toolbar').classList.add('hidden');
+    } else {
+      active.className = 'mtab-btn whitespace-nowrap px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-navy text-white shadow-sm';
+      document.getElementById('lesson-toolbar').classList.toggle('hidden', name === 'vocab');
+    }
+  }
+
+  // ==================== TOGGLE PINYIN / DỊCH ====================
+  function toggleOne(btn, cls) {
+    const parent = btn.closest('div').parentElement;
+    const el = parent.querySelector('.' + cls);
+    if (!el) return;
+    const isShown = el.classList.toggle('show');
+    if (cls === 'py-box') {
+      btn.classList.toggle('bg-navy', isShown);
+      btn.classList.toggle('text-white', isShown);
+      btn.classList.toggle('bg-white', !isShown);
+      btn.classList.toggle('text-navy', !isShown);
+    } else {
+      btn.classList.toggle('bg-emerald-700', isShown);
+      btn.classList.toggle('text-white', isShown);
+      btn.classList.toggle('bg-white', !isShown);
+      btn.classList.toggle('text-emerald-700', !isShown);
+    }
+  }
+
+  function toggleAllText(type, mainBtn) {
+    const cls = type === 'py' ? 'py-box' : 'vi-box';
+    const shouldShow = !mainBtn.dataset.active;
+    mainBtn.dataset.active = shouldShow ? '1' : '';
+    mainBtn.textContent = shouldShow
+      ? (type === 'py' ? '🙈 Ẩn tất cả Pinyin' : '🙈 Ẩn tất cả Dịch nghĩa')
+      : (type === 'py' ? '👁 Hiện tất cả Pinyin' : '👁 Hiện tất cả Dịch nghĩa');
+
+    document.querySelectorAll('.' + cls).forEach(el => el.classList.toggle('show', shouldShow));
+    const miniCls = type === 'py' ? '.mini-py' : '.mini-vi';
+    document.querySelectorAll(miniCls).forEach(btn => {
+      if (type === 'py') {
+        btn.classList.toggle('bg-navy', shouldShow);
+        btn.classList.toggle('text-white', shouldShow);
+        btn.classList.toggle('bg-white', !shouldShow);
+        btn.classList.toggle('text-navy', !shouldShow);
+      } else {
+        btn.classList.toggle('bg-emerald-700', shouldShow);
+        btn.classList.toggle('text-white', shouldShow);
+        btn.classList.toggle('bg-white', !shouldShow);
+        btn.classList.toggle('text-emerald-700', !shouldShow);
+      }
+    });
+  }
+
+  // ==================== RENDER LESSON CONTENT ====================
+  function renderLesson() {
+    document.getElementById('lesson-paragraphs').innerHTML = LESSON_PARAS.map((p, i) => `
+      <div class="bg-sky-soft/50 border-l-4 border-navy-light rounded-r-xl p-4 sm:p-5">
+        <div class="flex items-start justify-between gap-3">
+          <p class="text-base sm:text-lg font-semibold text-slate-900 leading-relaxed">${p.zh}</p>
+          <button onclick="speakWord(LESSON_PARAS[${i}].zh)" title="Nghe đoạn ${i + 1}" class="shrink-0 p-2 rounded-full bg-white text-navy shadow-sm hover:bg-blue-50 active:scale-95 transition">🔊</button>
+        </div>
+        <div class="flex flex-wrap gap-2 mt-3">
+          <button onclick="toggleOne(this, 'py-box')" class="mini-py px-2.5 py-1 rounded border border-blue-200 bg-white text-navy text-xs font-medium hover:bg-blue-50">Pinyin</button>
+          <button onclick="toggleOne(this, 'vi-box')" class="mini-vi px-2.5 py-1 rounded border border-emerald-200 bg-white text-emerald-700 text-xs font-medium hover:bg-emerald-50">Dịch nghĩa</button>
+        </div>
+        <div class="py-box mt-2 p-3 rounded-lg bg-blue-50 text-blue-800 text-sm italic">${p.py}</div>
+        <div class="vi-box mt-2 p-3 rounded-lg bg-emerald-50 text-emerald-900 text-sm">${p.vi}</div>
+      </div>
+    `).join('');
+
+    document.getElementById('qa-container').innerHTML = QA_LIST.map((item, idx) => `
+      <div class="bg-sky-soft/40 border border-slate-200 rounded-xl p-4">
+        <p class="font-semibold text-slate-900">${item.q}</p>
+        <div class="flex flex-wrap gap-2 mt-2">
+          <button onclick="toggleOne(this, 'py-box')" class="mini-py px-2.5 py-1 rounded border border-blue-200 bg-white text-navy text-xs font-medium">Pinyin</button>
+          <button onclick="toggleOne(this, 'vi-box')" class="mini-vi px-2.5 py-1 rounded border border-emerald-200 bg-white text-emerald-700 text-xs font-medium">Dịch nghĩa</button>
+          <button onclick="document.getElementById('qa-ans-${idx}').classList.toggle('hidden')" class="px-2.5 py-1 rounded border border-amber-300 bg-amber-50 text-amber-800 text-xs font-semibold hover:bg-amber-100">Đáp án</button>
+        </div>
+        <div class="py-box mt-2 p-2.5 rounded bg-blue-50 text-blue-800 text-xs italic">${item.py}</div>
+        <div class="vi-box mt-2 p-2.5 rounded bg-emerald-50 text-emerald-900 text-xs">${item.vi}</div>
+        <div id="qa-ans-${idx}" class="hidden mt-2 p-2.5 rounded bg-white border border-dashed border-navy/40 text-sm text-navy font-medium"><strong>Đáp án:</strong> ${item.a}</div>
+      </div>
+    `).join('');
+
+    document.getElementById('grammar-points-tbody').innerHTML = GRAMMAR_POINTS.map(g => `
+      <tr class="hover:bg-slate-50">
+        <td class="p-3 font-bold text-navy">${g.name}</td>
+        <td class="p-3 text-slate-700">${g.desc}</td>
+        <td class="p-3">
+          <p class="font-medium text-slate-900">${g.ex}</p>
+          <p class="text-xs text-slate-500 italic mt-0.5">${g.exVi}</p>
+        </td>
+      </tr>
+    `).join('');
+
+    document.getElementById('practice-container').innerHTML = PRACTICE_LIST.map((item, idx) => `
+      <div class="bg-sky-soft/40 border border-slate-200 rounded-xl p-4">
+        <p class="font-semibold text-slate-900">${item.q}</p>
+        <div class="flex flex-wrap gap-2 mt-2">
+          <button onclick="toggleOne(this, 'py-box')" class="mini-py px-2.5 py-1 rounded border border-blue-200 bg-white text-navy text-xs font-medium">Pinyin</button>
+          <button onclick="toggleOne(this, 'vi-box')" class="mini-vi px-2.5 py-1 rounded border border-emerald-200 bg-white text-emerald-700 text-xs font-medium">Dịch nghĩa</button>
+          <button onclick="document.getElementById('pr-ans-${idx}').classList.toggle('hidden')" class="px-2.5 py-1 rounded border border-amber-300 bg-amber-50 text-amber-800 text-xs font-semibold hover:bg-amber-100">Đáp án / Bài mẫu</button>
+        </div>
+        <div class="py-box mt-2 p-2.5 rounded bg-blue-50 text-blue-800 text-xs italic">${item.py}</div>
+        <div class="vi-box mt-2 p-2.5 rounded bg-emerald-50 text-emerald-900 text-xs">${item.vi}</div>
+        <div id="pr-ans-${idx}" class="hidden mt-2 p-3 rounded bg-white border border-dashed border-navy/40 text-sm text-slate-800 leading-relaxed">${item.a}</div>
+      </div>
+    `).join('');
+
+    document.getElementById('essay-zh').textContent = ESSAY_ZH;
+    document.getElementById('essay-py').textContent = ESSAY_PY;
+    document.getElementById('essay-vi').textContent = ESSAY_VI;
+  }
+
+  function renderVocabTable() {
+    const q = document.getElementById('vocab-search').value.trim().toLowerCase();
+    const lv = document.getElementById('vocab-filter').value;
+    const filtered = VOCAB.filter(v => {
+      const matchLv = lv === 'ALL' || v.level.startsWith(lv);
+      const matchQ = !q || v.zh.includes(q) || v.py.toLowerCase().includes(q) || v.vi.toLowerCase().includes(q) || v.hv.toLowerCase().includes(q);
+      return matchLv && matchQ;
+    });
+
+    const badgeColor = level => {
+      if (level === 'HSK 5') return 'bg-rose-100 text-rose-800';
+      if (level === 'HSK 6') return 'bg-purple-100 text-purple-800';
+      if (level === 'Mở rộng') return 'bg-amber-100 text-amber-800';
+      return 'bg-blue-100 text-navy';
+    };
+
+    document.getElementById('vocab-tbody').innerHTML = filtered.map(v => `
+      <tr class="hover:bg-sky-soft/40 transition">
+        <td class="p-3 font-bold text-navy text-base whitespace-nowrap">${v.zh}</td>
+        <td class="p-3 text-slate-700">${v.py}</td>
+        <td class="p-3 text-slate-600">${v.hv}</td>
+        <td class="p-3 whitespace-nowrap"><span class="text-xs font-semibold px-2 py-0.5 rounded-full ${badgeColor(v.level)}">${v.level}</span></td>
+        <td class="p-3 text-slate-600 whitespace-nowrap">${v.pos}</td>
+        <td class="p-3 font-medium text-slate-800">${v.vi}</td>
+        <td class="p-3 text-center"><button onclick="speakWord('${v.zh}')" class="p-1.5 rounded-full bg-sky-soft text-navy hover:bg-blue-100">🔊</button></td>
+      </tr>
+    `).join('');
+    document.getElementById('vocab-count').textContent = `Đang hiển thị ${filtered.length} / ${VOCAB.length} từ vựng`;
+  }
+
+  // ==================== GAME SUB-TABS ====================
+  function switchGameTab(name) {
+    document.querySelectorAll('.gview').forEach(v => v.classList.add('hidden'));
+    document.getElementById('gview-' + name).classList.remove('hidden');
+
+    document.querySelectorAll('.gtab-btn').forEach(b => {
+      if (b.id === 'gtab-mistakes') {
+        b.className = 'gtab-btn whitespace-nowrap px-4 py-2 rounded-xl text-sm font-semibold transition-all bg-rose-50 text-rose-700 hover:bg-rose-100 flex items-center gap-1.5';
+      } else {
+        b.className = 'gtab-btn whitespace-nowrap px-4 py-2 rounded-xl text-sm font-semibold transition-all bg-sky-soft text-navy hover:bg-blue-100';
+      }
+    });
+
+    const active = document.getElementById('gtab-' + name);
+    if (name === 'mistakes') {
+      active.className = 'gtab-btn whitespace-nowrap px-4 py-2 rounded-xl text-sm font-semibold transition-all bg-rose-600 text-white shadow-sm flex items-center gap-1.5';
+      renderMistakes();
+    } else {
+      active.className = 'gtab-btn whitespace-nowrap px-4 py-2 rounded-xl text-sm font-semibold transition-all bg-navy text-white shadow-sm';
+    }
+  }
+
+  // ==================== MISTAKES BANK ====================
+  function addMistake(item) {
+    if (!mistakes.some(m => m.q === item.q && m.type === item.type)) {
+      mistakes.unshift(item);
+      document.getElementById('mistake-badge').textContent = mistakes.length;
+    }
+  }
+
+  function renderMistakes() {
+    const c = document.getElementById('mistakes-list');
+    document.getElementById('mistake-badge').textContent = mistakes.length;
+    if (mistakes.length === 0) {
+      c.innerHTML = `<div class="text-center py-10 text-slate-500"><div class="text-4xl mb-2">✨</div><p class="font-medium">Chưa có câu sai nào!</p></div>`;
+      return;
+    }
+    c.innerHTML = mistakes.map((m, i) => `
+      <div class="border border-rose-200 bg-rose-50/40 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <div class="flex items-center gap-2 mb-1">
+            <span class="text-xs font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700">${m.type}</span>
+            <span class="font-bold text-slate-900">${m.q}</span>
+            ${m.zhSpeak ? `<button onclick="speakWord('${m.zhSpeak}')" class="text-xs bg-white border border-slate-200 rounded-full px-2 py-0.5">🔊</button>` : ''}
+          </div>
+          <p class="text-sm text-emerald-700 font-semibold">Đáp án đúng: ${m.ans}</p>
+          <p class="text-xs text-slate-600 mt-0.5">${m.detail}</p>
+        </div>
+        <button onclick="mistakes.splice(${i},1); renderMistakes();" class="shrink-0 self-start sm:self-center text-xs font-semibold px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-slate-600 hover:bg-slate-100">✓ Đã thuộc</button>
+      </div>
+    `).join('');
+  }
+
+  function clearMistakes() {
+    mistakes = [];
+    renderMistakes();
+    showToast('Đã xóa toàn bộ kho câu sai.');
+  }
+
+  // ==================== GAME 1: QUIZ ====================
+  let quizDeck = [], quizIdx = 0, quizCorrect = 0, quizAnswered = false, currentQType = 'zh2vi';
+
+  function startQuiz() {
+    quizDeck = shuffle(VOCAB);
+    quizIdx = 0; quizCorrect = 0;
+    document.getElementById('quiz-card').classList.remove('hidden');
+    document.getElementById('quiz-done').classList.add('hidden');
+    document.getElementById('quiz-total').textContent = quizDeck.length;
+    renderQuiz();
+  }
+
+  function renderQuiz() {
+    quizAnswered = false;
+    const item = quizDeck[quizIdx];
+    const mode = document.getElementById('quiz-mode').value;
+    currentQType = mode === 'mixed' ? (Math.random() < 0.5 ? 'zh2vi' : 'vi2zh') : mode;
+
+    document.getElementById('quiz-idx').textContent = quizIdx + 1;
+    document.getElementById('quiz-progress').style.width = `${((quizIdx + 1) / quizDeck.length) * 100}%`;
+    document.getElementById('quiz-hsk').textContent = item.level;
+    document.getElementById('quiz-word').textContent = currentQType === 'zh2vi' ? item.zh : item.vi;
+    document.getElementById('quiz-speak-btn').classList.toggle('hidden', currentQType === 'vi2zh');
+    document.getElementById('quiz-prompt-label').textContent =
+      currentQType === 'zh2vi' ? 'Chọn nghĩa tiếng Việt đúng:' : 'Chọn chữ Hán đúng:';
+
+    const opts = shuffle([item, ...shuffle(VOCAB.filter(v => v.zh !== item.zh)).slice(0, 3)]);
+    document.getElementById('quiz-options').innerHTML = opts.map(opt => {
+      const label = currentQType === 'zh2vi' ? opt.vi : opt.zh;
+      return `<button onclick="answerQuiz(this, ${opt.zh === item.zh})" class="quiz-opt text-left px-4 py-3.5 rounded-xl border-2 border-slate-200 bg-white hover:border-navy-light hover:bg-sky-soft/50 font-medium text-slate-800 transition">${label}</button>`;
+    }).join('');
+    document.getElementById('quiz-feedback').classList.add('hidden');
+  }
+
+  function speakCurrentQuiz() {
+    if (quizDeck[quizIdx]) speakWord(quizDeck[quizIdx].zh);
+  }
+
+  function answerQuiz(btn, isRight) {
+    if (quizAnswered) return;
+    quizAnswered = true;
+    const item = quizDeck[quizIdx];
+    const rightLabel = currentQType === 'zh2vi' ? item.vi : item.zh;
+    document.querySelectorAll('.quiz-opt').forEach(b => {
+      b.disabled = true;
+      if (b.textContent === rightLabel) {
+        b.className = 'quiz-opt text-left px-4 py-3.5 rounded-xl border-2 border-emerald-500 bg-emerald-50 text-emerald-900 font-semibold';
+      }
+    });
+
+    const fb = document.getElementById('quiz-feedback');
+    const fbTitle = document.getElementById('quiz-fb-title');
+    fb.classList.remove('hidden');
+
+    if (isRight) {
+      quizCorrect++; updateStats(true);
+      fb.className = 'mt-5 p-4 rounded-xl text-left border border-emerald-200 bg-emerald-50';
+      fbTitle.className = 'font-bold text-base text-emerald-800';
+      fbTitle.textContent = '✅ Chính xác!';
+      speakWord(item.zh);
+    } else {
+      updateStats(false);
+      btn.className = 'quiz-opt text-left px-4 py-3.5 rounded-xl border-2 border-rose-500 bg-rose-50 text-rose-900 font-semibold shake';
+      fb.className = 'mt-5 p-4 rounded-xl text-left border border-rose-200 bg-rose-50';
+      fbTitle.className = 'font-bold text-base text-rose-800';
+      fbTitle.textContent = '❌ Chưa chính xác!';
+      addMistake({ type: 'Từ vựng', q: `${item.zh} (${item.level})`, ans: `${item.py} — ${item.vi}`, detail: `Hán Việt: ${item.hv} | ${item.pos}`, zhSpeak: item.zh });
+    }
+    document.getElementById('quiz-fb-detail').innerHTML = `<strong>${item.zh}</strong> (${item.py}) · Hán Việt: <em>${item.hv}</em> · Nghĩa: <strong>${item.vi}</strong>`;
+  }
+
+  function nextQuiz() {
+    if (quizIdx + 1 >= quizDeck.length) {
+      document.getElementById('quiz-card').classList.add('hidden');
+      document.getElementById('quiz-done').classList.remove('hidden');
+      document.getElementById('quiz-done-stats').textContent = `Bạn trả lời đúng ${quizCorrect} / ${quizDeck.length} câu.`;
+    } else {
+      quizIdx++; renderQuiz();
+    }
+  }
+
+  // ==================== GAME 2: GRAMMAR FILL ====================
+  let gramDeck = [], gramIdx = 0, gramCorrect = 0, gramAnswered = false;
+
+  function startGrammarGame() {
+    gramDeck = shuffle(GRAMMAR_QUIZ);
+    gramIdx = 0; gramCorrect = 0;
+    document.getElementById('gram-card').classList.remove('hidden');
+    document.getElementById('gram-done').classList.add('hidden');
+    document.getElementById('gram-total').textContent = gramDeck.length;
+    renderGrammarGame();
+  }
+
+  function renderGrammarGame() {
+    gramAnswered = false;
+    const g = gramDeck[gramIdx];
+    document.getElementById('gram-idx').textContent = gramIdx + 1;
+    document.getElementById('gram-progress').style.width = `${((gramIdx + 1) / gramDeck.length) * 100}%`;
+    document.getElementById('gram-sentence').textContent = g.sentence;
+    document.getElementById('gram-vi').textContent = g.vi;
+    document.getElementById('gram-vi').classList.add('hidden');
+    document.getElementById('gram-vi-btn').textContent = '👁 Hiện dịch nghĩa';
+
+    document.getElementById('gram-options').innerHTML = shuffle(g.options).map(opt =>
+      `<button onclick="answerGrammar(this, ${opt === g.answer})" class="gram-opt text-left px-4 py-3.5 rounded-xl border-2 border-slate-200 bg-white hover:border-navy-light hover:bg-sky-soft/50 font-semibold text-slate-800 transition">${opt}</button>`
+    ).join('');
+    document.getElementById('gram-feedback').classList.add('hidden');
+  }
+
+  function toggleGrammarGameVi() {
+    const el = document.getElementById('gram-vi');
+    const isHidden = el.classList.toggle('hidden');
+    document.getElementById('gram-vi-btn').textContent = isHidden ? '👁 Hiện dịch nghĩa' : '🙈 Ẩn dịch nghĩa';
+  }
+
+  function speakCurrentGrammar() {
+    if (gramDeck[gramIdx]) speakWord(gramDeck[gramIdx].full);
+  }
+
+  function answerGrammar(btn, isRight) {
+    if (gramAnswered) return;
+    gramAnswered = true;
+    const g = gramDeck[gramIdx];
+    document.querySelectorAll('.gram-opt').forEach(b => {
+      b.disabled = true;
+      if (b.textContent === g.answer) {
+        b.className = 'gram-opt text-left px-4 py-3.5 rounded-xl border-2 border-emerald-500 bg-emerald-50 text-emerald-900 font-semibold';
+      }
+    });
+    const fb = document.getElementById('gram-feedback');
+    const fbTitle = document.getElementById('gram-fb-title');
+    fb.classList.remove('hidden');
+    document.getElementById('gram-sentence').textContent = g.full;
+
+    if (isRight) {
+      gramCorrect++; updateStats(true);
+      fb.className = 'mt-5 p-4 rounded-xl border border-emerald-200 bg-emerald-50';
+      fbTitle.className = 'font-bold text-base text-emerald-800';
+      fbTitle.textContent = '✅ Chính xác!';
+      speakWord(g.full);
+    } else {
+      updateStats(false);
+      btn.className = 'gram-opt text-left px-4 py-3.5 rounded-xl border-2 border-rose-500 bg-rose-50 text-rose-900 font-semibold shake';
+      fb.className = 'mt-5 p-4 rounded-xl border border-rose-200 bg-rose-50';
+      fbTitle.className = 'font-bold text-base text-rose-800';
+      fbTitle.textContent = '❌ Chưa chính xác!';
+      addMistake({ type: 'Ngữ pháp', q: g.sentence, ans: g.answer, detail: g.vi, zhSpeak: g.full });
+    }
+    document.getElementById('gram-fb-detail').innerHTML = `${g.explain}<br><span class="text-emerald-800 font-medium">Dịch: ${g.vi}</span>`;
+  }
+
+  function nextGrammar() {
+    if (gramIdx + 1 >= gramDeck.length) {
+      document.getElementById('gram-card').classList.add('hidden');
+      document.getElementById('gram-done').classList.remove('hidden');
+      document.getElementById('gram-done-stats').textContent = `Bạn trả lời đúng ${gramCorrect} / ${gramDeck.length} câu ngữ pháp!`;
+    } else {
+      gramIdx++; renderGrammarGame();
+    }
+  }
+
+  // ==================== GAME 3: MATCHING ====================
+  let matchSel = null, matchLeft = 6, matchErr = 0, matchSec = 0, matchTimer = null;
+
+  function initMatch() {
+    clearInterval(matchTimer);
+    matchSel = null; matchLeft = 6; matchErr = 0; matchSec = 0;
+    document.getElementById('match-errors').textContent = '0';
+    document.getElementById('match-timer').textContent = '0';
+    document.getElementById('match-done').classList.add('hidden');
+
+    const picked = shuffle(VOCAB).slice(0, 6);
+    const cards = [];
+    picked.forEach(item => {
+      cards.push({ id: item.zh, type: 'zh', text: item.zh });
+      cards.push({ id: item.zh, type: 'vi', text: item.vi });
+    });
+
+    document.getElementById('match-grid').innerHTML = shuffle(cards).map(c => `
+      <button data-id="${c.id}" data-type="${c.type}" onclick="selectMatch(this)"
+        class="min-h-[82px] p-3 rounded-xl border-2 border-slate-200 bg-white hover:border-navy-light hover:bg-sky-soft/60 transition flex items-center justify-center text-center shadow-sm active:scale-95
+        ${c.type === 'zh' ? 'text-xl sm:text-2xl font-bold text-navy' : 'text-xs sm:text-sm font-medium text-slate-700'}">
+        ${c.text}
+      </button>
+    `).join('');
+
+    matchTimer = setInterval(() => {
+      matchSec++;
+      document.getElementById('match-timer').textContent = matchSec;
+    }, 1000);
+  }
+
+  function selectMatch(btn) {
+    if (btn.classList.contains('matched')) return;
+    if (btn.dataset.type === 'zh') speakWord(btn.dataset.id);
+
+    if (!matchSel) {
+      matchSel = btn;
+      btn.classList.add('border-navy', 'bg-sky-soft', 'ring-2', 'ring-navy-light/40');
+      return;
+    }
+    if (matchSel === btn) {
+      btn.classList.remove('border-navy', 'bg-sky-soft', 'ring-2', 'ring-navy-light/40');
+      matchSel = null;
+      return;
+    }
+
+    const first = matchSel;
+    matchSel = null;
+
+    if (first.dataset.id === btn.dataset.id && first.dataset.type !== btn.dataset.type) {
+      [first, btn].forEach(el => {
+        el.classList.remove('border-navy', 'bg-sky-soft', 'ring-2', 'ring-navy-light/40', 'border-slate-200');
+        el.classList.add('matched', 'border-emerald-400', 'bg-emerald-50', 'text-emerald-700', 'opacity-50', 'cursor-default');
+      });
+      matchLeft--; updateStats(true);
+      if (matchLeft === 0) {
+        clearInterval(matchTimer);
+        document.getElementById('match-done').classList.remove('hidden');
+        document.getElementById('match-done-msg').textContent = `Thời gian: ${matchSec}s · Ghép sai: ${matchErr} lần.`;
+      }
+    } else {
+      matchErr++; document.getElementById('match-errors').textContent = matchErr; updateStats(false);
+      [first, btn].forEach(el => el.classList.add('border-rose-400', 'bg-rose-50', 'shake'));
+      setTimeout(() => {
+        [first, btn].forEach(el => el.classList.remove('border-navy', 'bg-sky-soft', 'ring-2', 'ring-navy-light/40', 'border-rose-400', 'bg-rose-50', 'shake'));
+      }, 420);
+    }
+  }
+
+  // ==================== GAME 4: FLASHCARD 3D ====================
+  let fcDeck = VOCAB.slice(), fcIdx = 0, fcShowPy = false;
+
+  function renderFlashcard() {
+    const item = fcDeck[fcIdx];
+    document.getElementById('fc-inner').classList.remove('flipped');
+    document.getElementById('fc-idx').textContent = fcIdx + 1;
+    document.getElementById('fc-total').textContent = fcDeck.length;
+    document.getElementById('fc-progress').style.width = `${((fcIdx + 1) / fcDeck.length) * 100}%`;
+    document.getElementById('fc-hsk-front').textContent = item.level;
+    document.getElementById('fc-hsk-back').textContent = item.level;
+    document.getElementById('fc-word').textContent = item.zh;
+    document.getElementById('fc-py-front').textContent = item.py;
+    document.getElementById('fc-py-front').classList.toggle('hidden', !fcShowPy);
+    document.getElementById('fc-py-back').textContent = item.py;
+    document.getElementById('fc-hv').textContent = 'Hán Việt: ' + item.hv;
+    document.getElementById('fc-pos').textContent = item.pos;
+    document.getElementById('fc-vi').textContent = item.vi;
+  }
+
+  function flipFlashcard() { document.getElementById('fc-inner').classList.toggle('flipped'); }
+  function moveFlashcard(step) { fcIdx = (fcIdx + step + fcDeck.length) % fcDeck.length; renderFlashcard(); }
+  function toggleFcPinyin() {
+    fcShowPy = !fcShowPy;
+    document.getElementById('fc-py-front').classList.toggle('hidden', !fcShowPy);
+    document.getElementById('fc-py-toggle').textContent = fcShowPy ? '🙈 Ẩn Pinyin mặt trước' : '👁 Hiện Pinyin mặt trước';
+  }
+  function shuffleFlashcards() { fcDeck = shuffle(fcDeck); fcIdx = 0; renderFlashcard(); showToast('Đã xáo trộn bộ thẻ!'); }
+
+  // ==================== INIT ====================
+  window.addEventListener('DOMContentLoaded', () => {
+    renderLesson();
+    renderVocabTable();
+    startQuiz();
+    startGrammarGame();
+    initMatch();
+    renderFlashcard();
+  });
+</script>
+</body>
+</html>
